@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iron Pit</title>
+<meta name="description" content="A fast multiplayer arena shooter in the browser: rocket jumps, rail shots and a lava pit. Send the link to your friends and frag each other.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=202612231542">
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" hidden>
+  <div id="cross"></div>
+  <div id="hitmark"></div>
+  <div id="hurt"></div>
+  <div id="top"><span id="roomInfo"></span></div>
+  <div id="feed"></div>
+  <div id="center"></div>
+  <div id="stats">
+    <div class="stat"><small>Health</small><b id="hp">100</b></div>
+    <div class="stat"><small>Armour</small><b id="ar">0</b></div>
+  </div>
+  <div id="weapons"></div>
+  <div id="ammoBox"><small id="wName">Pulse pistol</small><b id="ammo">∞</b></div>
+  <div id="fragBox"><small>Frags</small><b id="frags">0</b></div>
+  <form id="chat" hidden><input id="chatIn" maxlength="100" autocomplete="off" placeholder="Say something, Enter to send"></form>
+</div>
+
+<div id="board" hidden>
+  <h2>Scoreboard</h2>
+  <table><thead><tr><th>Player</th><th>Frags</th><th>Deaths</th></tr></thead><tbody id="boardRows"></tbody></table>
+</div>
+
+<div id="dead" hidden><h2 id="deadBy">You were fragged</h2><p id="deadHint">Respawning…</p></div>
+
+<div id="menu">
+  <div class="card">
+    <h1>IRON PIT</h1>
+    <p class="tag">Arena deathmatch in your browser. Send the link, frag your friends.</p>
+    <label for="nick">Your name</label>
+    <input id="nick" maxlength="14" autocomplete="off" placeholder="Type your name">
+    <p id="nickErr" class="err" hidden></p>
+    <p class="lbl">Colour</p>
+    <div id="colors" class="colors"></div>
+    <div class="row2">
+      <label>Mouse speed <input id="sens" type="range" min="0.3" max="3" step="0.05" value="1"></label>
+      <label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.6"></label>
+    </div>
+    <label class="check"><input id="bots" type="checkbox" checked> Practice bots when nobody else is here</label>
+    <button id="play" type="button">Play</button>
+    <p id="roomLine" class="room"></p>
+    <div class="row3">
+      <button id="copy" type="button" class="ghost">Copy invite link</button>
+      <button id="priv" type="button" class="ghost">Private arena</button>
+    </div>
+    <details>
+      <summary>Controls</summary>
+      <ul class="keys">
+        <li><kbd>W A S D</kbd> move, <kbd>Space</kbd> jump (hold to keep hopping)</li>
+        <li><kbd>Mouse</kbd> aim, <kbd>Click</kbd> shoot</li>
+        <li><kbd>1</kbd>–<kbd>4</kbd> or the <kbd>wheel</kbd> switch weapons</li>
+        <li><kbd>Tab</kbd> scoreboard, <kbd>T</kbd> chat, <kbd>Esc</kbd> menu</li>
+        <li>Rocket jump: look down, jump and fire at the same time</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<div id="mobile" hidden><div class="card"><h1>IRON PIT</h1><p>Iron Pit needs a keyboard and mouse. Open the link on a computer to play.</p></div></div>
+<div id="loadErr" hidden><p><b>The game didn't load.</b> Refresh with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> (<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> on a Mac).</p></div>
+<script>
+  addEventListener('load', function () { setTimeout(function () { if (!window.__started) document.getElementById('loadErr').hidden = false; }, 8000); });
+</script>
+<script type="module" src="js/main.js?v=202612231542"></script>
+</body>
+</html>
