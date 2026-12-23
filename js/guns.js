@@ -3,8 +3,8 @@
 // Every gun points down -z, with the trigger near the origin. Units are metres.
 // Moving parts are named groups: 'spinner' (rotary barrels), 'pump' (shotgun fore-end), 'drum'
 // (grenade cylinder), 'tip' (the rocket waiting in the tube), 'novaCore'.
-import * as THREE from '../lib/three.module.min.js?v=202612231825';
-import { RoundedBoxGeometry } from '../lib/addons/geometries/RoundedBoxGeometry.js?v=202612231825';
+import * as THREE from '../lib/three.module.min.js?v=202612231853';
+import { RoundedBoxGeometry } from '../lib/addons/geometries/RoundedBoxGeometry.js?v=202612231853';
 
 const ACCENTS = [0x29e0ff, 0xd08a3a, 0xd08a3a, 0xffc040, 0xff9a2a, 0x7aff5a, 0xff5a2a, 0xffd23a, 0x29e0ff, 0x7aff5a];
 // where the muzzle is on each gun: [z, y]

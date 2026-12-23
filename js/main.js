@@ -1,17 +1,17 @@
 // Iron Pit: a fast arena deathmatch. Every player simulates themselves and decides their own
 // hits; the network just carries states and events (see net.js). Bots fill an empty arena.
-import * as THREE from '../lib/three.module.min.js?v=202612231825';
-import { EffectComposer } from '../lib/addons/postprocessing/EffectComposer.js?v=202612231825';
-import { RenderPass } from '../lib/addons/postprocessing/RenderPass.js?v=202612231825';
-import { ShaderPass } from '../lib/addons/postprocessing/ShaderPass.js?v=202612231825';
-import { UnrealBloomPass } from '../lib/addons/postprocessing/UnrealBloomPass.js?v=202612231825';
-import { OutputPass } from '../lib/addons/postprocessing/OutputPass.js?v=202612231825';
-import { RoomEnvironment } from '../lib/addons/environments/RoomEnvironment.js?v=202612231825';
-import { loadMap, MAP, HAZ, overlaps, rayBoxes, rayBox, rayNormal, rayCell, cellsNear, breakCells, brokenBits, bitsCells, CELLS, LAMPS, rayLamp, breakLamp, lampBits, bitsLamps, PADS, SPAWNS, PICKUPS, NODES, LINKS, onIce, lavaAt, waterAt } from './map.js?v=202612231825';
-import { MAP_DEFS, MAP_IDS } from './maps.js?v=202612231825';
-import { gunModel, handsModel, MUZZLE } from './guns.js?v=202612231825';
-import { createNet, num, str, vec, roomName } from './net.js?v=202612231825';
-import { sfx, unlock, setVolume, at } from './sfx.js?v=202612231825';
+import * as THREE from '../lib/three.module.min.js?v=202612231853';
+import { EffectComposer } from '../lib/addons/postprocessing/EffectComposer.js?v=202612231853';
+import { RenderPass } from '../lib/addons/postprocessing/RenderPass.js?v=202612231853';
+import { ShaderPass } from '../lib/addons/postprocessing/ShaderPass.js?v=202612231853';
+import { UnrealBloomPass } from '../lib/addons/postprocessing/UnrealBloomPass.js?v=202612231853';
+import { OutputPass } from '../lib/addons/postprocessing/OutputPass.js?v=202612231853';
+import { RoomEnvironment } from '../lib/addons/environments/RoomEnvironment.js?v=202612231853';
+import { loadMap, MAP, HAZ, overlaps, rayBoxes, rayBox, rayNormal, rayCell, cellsNear, breakCells, brokenBits, bitsCells, CELLS, LAMPS, rayLamp, breakLamp, lampBits, bitsLamps, PADS, SPAWNS, PICKUPS, NODES, LINKS, onIce, lavaAt, waterAt } from './map.js?v=202612231853';
+import { MAP_DEFS, MAP_IDS } from './maps.js?v=202612231853';
+import { gunModel, handsModel, MUZZLE } from './guns.js?v=202612231853';
+import { createNet, num, str, vec, roomName } from './net.js?v=202612231853';
+import { sfx, unlock, setVolume, at } from './sfx.js?v=202612231853';
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ['#ff6a1a', '#29e0ff', '#7aff5a', '#ff3a6a', '#ffd23a', '#b77aff', '#f1e6d6', '#3a8aff'];
@@ -31,6 +31,7 @@ const WEAPONS = [
   { name: 'Nova cannon', short: 'Nova', rate: 2.5, ammo: 'cells', use: 50, col: 0x7aff5a },
 ];
 const NW = WEAPONS.length;
+const BUILD = new URL(import.meta.url).searchParams.get('v') || '0';   // this copy of the game; newer stamps sort higher
 const WN = ['pulse', 'scatter', 'twin', 'chain', 'rotary', 'grenade', 'rocket', 'storm', 'rail', 'nova', 'gas tank'];
 const W_TANK = 10;
 const MAXAMMO = { shells: 100, bullets: 200, grenades: 50, rockets: 50, cells: 200, slugs: 50 };
@@ -789,13 +790,18 @@ function onNet(id, t, p) {
     if (!a.mesh || a.meshKey !== name + color) giveMesh(a);
     a.net = { p: new THREE.Vector3().fromArray(vec(p.p)), v: new THREE.Vector3().fromArray(vec(p.v, 60)), at: performance.now() };
     a.yaw = num(p.y, -100, 100); a.pitch = num(p.pt, -2, 2); a.w = num(p.w, 0, NW - 1) | 0; a.od = p.o ? 1 : 0;
-    a.away = (MAP_DEFS[p.mp] ? p.mp : 'foundry') !== MAP.id; a.est = !!p.e;   // still on the last map (or loading)
+    a.mapId = MAP_DEFS[p.mp] ? p.mp : 'foundry';
+    a.away = a.mapId !== MAP.id; a.est = !!p.e;   // still on the last map (or loading)
+    // a game from before this check, or an older build: it can't play with us properly, so say so once
+    const bv = typeof p.bv === 'string' ? p.bv.slice(0, 16) : '';
+    if (!bv || bv < BUILD) { if (!a.toldOld) { a.toldOld = true; feed(`${name} has an old version of the game open and needs to reload the page`); } }
+    else if (bv > BUILD) newVersion();
     const alive = !!p.a && !a.away; if (alive && !a.alive) { a.pos.copy(a.net.p); a.mesh.visible = true; } a.alive = alive; if (!alive) a.mesh.visible = false;
     a.frags = num(p.f, -999, 9999) | 0; a.deaths = num(p.d, 0, 9999) | 0;
     return;
   }
   if (t === 'vote') { if (MAP_DEFS[p.m]) round.votes.set(id, p.m); return; }
-  if (t === 'rs') { onRound(id, p); return; }
+  if (t === 'rs') { if (a) a.rsAt = performance.now(); onRound(id, p); return; }
   if (t === 'br') {
     if (p.m !== MAP.id) return;
     if (Array.isArray(p.c)) { const gone = breakCells(p.c.slice(0, 3000).map((i) => CELLS[i | 0]).filter(Boolean)); if (gone.length) debris(gone, id, false); }
@@ -1009,14 +1015,24 @@ $('play').addEventListener('click', () => {
 // over with a fresh clock; when the host leaves, the next one carries on.
 const FRAG_LIMIT = 20, ROUND_MS = 10 * 60 * 1000, VOTE_MS = 15000;
 const round = { r: 0, map: 'foundry', ph: 'play', end: performance.now() + ROUND_MS, votes: new Map(), synced: false, est: false, tally: null };
-const bootAt = performance.now();
-let rsT = 0;
+let rsT = 0, connAt = 0;
 const myId = () => (net ? net.id : 'me');
 function hostId() {
-  let h = round.est ? myId() : null;
-  for (const [id, a] of actors) if (a.kind === 'remote' && a.est && (h === null || id < h)) h = id;
-  if (h === null && (!net || performance.now() - bootAt > 3000)) h = myId();   // nobody in step yet: start the clock myself
-  return h;
+  // Only players whose round messages actually reach me count, and the lowest id among them wins.
+  // If the player everyone else follows can't be heard here, I run the round myself.
+  const now = performance.now();
+  let h = round.est ? myId() : null, known = false;
+  for (const [id, a] of actors) {
+    if (a.kind !== 'remote' || !a.est) continue;
+    known = true;
+    if (now - (a.rsAt || -1e9) < 5000 && (h === null || id < h)) h = id;
+  }
+  if (h !== null) return h;
+  // Not in step yet. Start the clock myself only when nobody is running a round, or after a long silence
+  // from the ones who say they are. Count from when I got connected, so a slow connection doesn't count.
+  if (!net) return myId();
+  if (!connAt) return null;
+  return now - connAt > (known ? 9000 : 3500) ? myId() : null;
 }
 const amHost = () => playing && hostId() === myId();
 function tallies() {
@@ -1027,10 +1043,12 @@ function tallies() {
 function sendRound() { rsT = 2; net?.send('rs', { m: round.map, ph: round.ph === 'vote' ? 1 : 0, t: Math.max(0, Math.round(round.end - performance.now())), r: round.r, v: tallies(), dz: brokenBits(), lz: lampBits() }); }
 
 function roundTick(dt) {
+  if (net && net.connected && !connAt) connAt = performance.now();
   if (!amHost()) return;
-  round.est = true;
+  round.est = round.synced = true;
   const now = performance.now();
-  if (round.ph === 'play' && (now > round.end || ranked().some((a) => a.frags >= FRAG_LIMIT))) startVote();
+  // (frag counts from the last round can still arrive for a moment after a new one starts)
+  if (round.ph === 'play' && (now > round.end || (now - (round.startAt || 0) > 3000 && ranked().some((a) => a.frags >= FRAG_LIMIT)))) startVote();
   else if (round.ph === 'vote' && now > round.end) endVote();
   rsT -= dt; if (rsT <= 0) sendRound();
 }
@@ -1044,8 +1062,12 @@ function endVote() {
   newRound(round.r + 1, win, performance.now() + ROUND_MS, true); sendRound();
 }
 function onRound(id, p) {
-  if (id !== hostId() || !p || typeof p !== 'object') return;   // only the host's word counts
+  if (!p || typeof p !== 'object') return;
   const r = num(p.r, 0, 1e6) | 0, m = MAP_DEFS[p.m] ? p.m : 'foundry', end = performance.now() + num(p.t, 0, ROUND_MS);
+  // Rounds only move forward: a newer round wins whoever sends it, and an older one (from a host whose
+  // tab was asleep while the others moved on) is ignored. Otherwise only the host's word counts.
+  if (round.synced && r < round.r) return;
+  if (id !== hostId() && !(round.synced && r > round.r)) return;
   if (p.ph) {
     if (round.ph !== 'vote' || round.r !== r) { round.r = r; if (m !== MAP.id) switchMap(m); round.map = m; round.ph = 'vote'; round.votes.clear(); enterVote(); }
     round.end = end;
@@ -1059,7 +1081,7 @@ function onRound(id, p) {
   }
 }
 function newRound(r, map, end, reset) {
-  Object.assign(round, { r, map, ph: 'play', end, tally: null }); round.votes.clear();
+  Object.assign(round, { r, map, ph: 'play', end, tally: null, startAt: performance.now() }); round.votes.clear();
   if (reset) for (const a of actors.values()) if (a.kind !== 'remote') { a.frags = 0; a.deaths = 0; }
   if (map !== MAP.id || reset) switchMap(map);   // a new round also rebuilds every broken wall
   leaveVote();
@@ -1129,7 +1151,8 @@ function hud() {
   $('odBox').hidden = !(me.od > 0); $('odT').textContent = Math.ceil(me.od); $('odTint').hidden = !(me.od > 0);
   const n = humans() + 1;
   const left = Math.max(0, round.end - performance.now()) / 1000, clock = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
-  $('roomInfo').textContent = `${room === 'main' ? 'Main arena' : `Arena "${room}"`} · ${n} player${n === 1 ? '' : 's'} · ${MAP.name} · ${round.ph === 'vote' ? 'map vote' : `${clock} left`} · first to ${FRAG_LIMIT}${net && !net.connected ? ' · connecting…' : ''}`;
+  const away = [...actors.values()].filter((a) => a.kind === 'remote' && a.away);
+  $('roomInfo').textContent = `${room === 'main' ? 'Main arena' : `Arena "${room}"`} · ${n} player${n === 1 ? '' : 's'} · ${MAP.name} · ${round.ph === 'vote' ? 'map vote' : `${clock} left`} · first to ${FRAG_LIMIT}${net && !net.connected ? ' · connecting…' : ''}${away.length ? ` · ${away.length === 1 ? `${away[0].name} is` : `${away.length} players are`} on another map` : ''}`;
   if (round.ph === 'vote') voteUi();
   if (!me.alive) $('deadHint').textContent = performance.now() - deadAt > 1200 ? 'Click or press Space to respawn' : 'Respawning…';
   if (!$('board').hidden) renderBoard();
@@ -1176,7 +1199,7 @@ function frame(now) {
     sendT -= dt;
     if (sendT <= 0 && net) {
       sendT = 1 / 15;
-      net.send('st', { n: me.name, c: me.color, p: [me.pos.x, me.pos.y, me.pos.z].map(r2), v: [me.vel.x, me.vel.y, me.vel.z].map(r2), y: r3(me.yaw), pt: r3(me.pitch), w: me.w, a: me.alive ? 1 : 0, f: me.frags, d: me.deaths, o: me.od > 0 ? 1 : 0, mp: MAP.id, e: round.est ? 1 : 0 });
+      net.send('st', { n: me.name, c: me.color, p: [me.pos.x, me.pos.y, me.pos.z].map(r2), v: [me.vel.x, me.vel.y, me.vel.z].map(r2), y: r3(me.yaw), pt: r3(me.pitch), w: me.w, a: me.alive ? 1 : 0, f: me.frags, d: me.deaths, o: me.od > 0 ? 1 : 0, mp: MAP.id, e: round.est ? 1 : 0, bv: BUILD });
     }
   }
   for (const a of actors.values()) { if (a.kind === 'remote') updateRemote(a, dt); if (a.mesh && a.alive) poseMesh(a, t); }
@@ -1222,6 +1245,18 @@ function frame(now) {
 applyQuality();
 requestAnimationFrame(frame);
 createNet(onNet).then((n) => { net = n; });
+// ---- updates: a tab left open keeps running the old game. Look for a new version every two minutes,
+// and reload when it's safe: in the menu, or while I'm dead.
+let updating = false;
+function newVersion() {
+  if (updating) return;
+  updating = true; $('update').hidden = false;
+}
+setInterval(() => {
+  if (updating) { if (!playing || (!me.alive && round.ph !== 'vote')) location.reload(); return; }
+  if (Math.random() < 1 / 120) fetch('index.html?nc=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((h) => { const v = /main\.js\?v=(\d+)/.exec(h); if (v && v[1] > BUILD) newVersion(); }).catch(() => {});
+}, 1000);
+$('updateNow').onclick = () => location.reload();
 setInterval(botsCheck, 2000);
 if (new URLSearchParams(location.search).has('test')) window.__ip = { me, actors, spawn, fire, select, take, shots, botsCheck, renderer, scene, get sun() { return level.sun; }, explosion, railTrail, switchMap, round, MAP, HAZ, CELLS, blastCells, hitCell, LAMPS, popLamp, get fires() { return fires; }, startVote, endVote, castVote, get net() { return net; } };   // only for automated tests
 window.__started = true;

@@ -7,7 +7,7 @@
 <meta name="description" content="A fast multiplayer arena shooter in the browser: rocket jumps, rail shots and a lava pit. Send the link to your friends and frag each other.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612231825">
+<link rel="stylesheet" href="style.css?v=202612231853">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -21,6 +21,7 @@
   <div id="odBox" hidden>OVERDRIVE <b id="odT">20</b></div>
   <div id="top"><span id="roomInfo"></span></div>
   <div id="feed"></div>
+  <div id="update" hidden>A new version of Iron Pit is out. It loads when you next die. <button id="updateNow" type="button">Reload now</button></div>
   <div id="center"></div>
   <div id="stats">
     <div class="stat"><small>Health</small><b id="hp">100</b></div>
@@ -92,6 +93,6 @@
 <script>
   addEventListener('load', function () { setTimeout(function () { if (!window.__started) document.getElementById('loadErr').hidden = false; }, 8000); });
 </script>
-<script type="module" src="js/main.js?v=202612231825"></script>
+<script type="module" src="js/main.js?v=202612231853"></script>
 </body>
 </html>

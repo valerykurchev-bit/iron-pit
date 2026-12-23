@@ -1,8 +1,8 @@
 // Map loading, collision and rays. The current map's data lives in the arrays below; they are
 // emptied and refilled in place when the map changes, so other modules can keep their imports.
-import * as THREE from '../lib/three.module.min.js?v=202612231825';
-import { TEX } from './textures.js?v=202612231825';
-import { MAP_DEFS } from './maps.js?v=202612231825';
+import * as THREE from '../lib/three.module.min.js?v=202612231853';
+import { TEX } from './textures.js?v=202612231853';
+import { MAP_DEFS } from './maps.js?v=202612231853';
 
 export const BOXES = [], PADS = [], SPAWNS = [], PICKUPS = [], NODES = [], LINKS = [];
 export const HAZ = { lava: [], water: [], ice: [], avoid: [], killY: -20, fall: false };

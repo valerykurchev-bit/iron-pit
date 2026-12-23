@@ -117,3 +117,7 @@ summary { cursor: pointer; }
 .m-docks { background: linear-gradient(180deg, rgba(0,0,0,0) 20%, rgba(8,14,22,.9) 62%), linear-gradient(180deg, #2a6ac8 0%, #6aa6e8 35%, #e8f2ff 50%, #7a5a3a 56%, #cfe4ff 70%); }
 .vhint { color: var(--dim); font-size: 13px; margin: 12px 0 0; }
 @media (max-width: 640px) { #voteMaps { grid-template-columns: 1fr; } }
+
+#update { position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%); background: rgba(20, 16, 12, 0.85); border: 1px solid var(--hot); padding: 8px 14px; font-size: 15px; pointer-events: auto; }
+#update button { margin-left: 10px; font: inherit; color: inherit; background: var(--hot); border: 0; padding: 3px 10px; cursor: pointer; }
+#update[hidden] { display: none; }
