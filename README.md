@@ -1,6 +1,6 @@
 # Iron Pit
 
-A fast arena deathmatch you play in the browser, with ten weapons, four connected areas and an Overdrive powerup. You can rocket jump onto a sniper perch, rail your friends across a lava pit, or bounce grenades round the containers in the yard. Send the link and you're all in the same arena. There's nothing to install and no account to make.
+A fast arena deathmatch you play in the browser, with ten weapons, three maps and an Overdrive powerup. You can rocket jump onto a sniper perch, rail your friends across a lava pit, slide across the ice under the northern lights, or knock them off a platform above the clouds. When a round ends, everyone votes for the next map. Send the link and you're all in the same arena. There's nothing to install and no account to make.
 
 **[Play it here: valerykurchev-bit.github.io/iron-pit](https://valerykurchev-bit.github.io/iron-pit/)**
 
@@ -8,9 +8,11 @@ You need a keyboard and mouse. Nobody else online? Practice bots fill the arena 
 
 ![The reactor hall: catwalks around a glowing core, with the Overdrive platform halfway up](docs/1-reactor.png)
 
-## The map
+## The maps
 
-Four connected areas, about two and a half times the size of the first arena:
+### Foundry
+
+The big one: four connected areas.
 
 - **The foundry (the hub).** A rusted hall around a **lava pit**. Fall in and you burn.
   - **Bridge:** a narrow bridge crosses the pit, with the rocket launcher in the middle.
@@ -30,7 +32,7 @@ Four connected areas, about two and a half times the size of the first arena:
 
 ## Weapons
 
-Ten weapons, as in the classic arena shooters, on keys <kbd>1</kbd> to <kbd>9</kbd> and <kbd>0</kbd>:
+Ten weapons, as in the classic arena shooters, on keys <kbd>1</kbd> to <kbd>9</kbd> and <kbd>0</kbd>. Each one is a detailed model with real metal, polymer and wood parts, and other players hold the gun they're actually using:
 
 | Key | Weapon | What it does |
 |---|---|---|
@@ -49,6 +51,38 @@ You'll find health, armour shards, armour, ammo and the mega health around the m
 
 ![The loading yard from the watchtower, under the dusk sky](docs/3-yard.png)
 
+### Cryo Station
+
+Two mirrored bases face each other across a snowy courtyard at night, under the northern lights.
+
+- **The courtyard:** the middle is a sheet of **ice**, where you keep sliding.
+- **The radio mast:** it stands in the middle, with a blinking red light.
+- **The bases:** each has a mezzanine with a **rail lance**, plus stairs and an upper corridor that leads out onto a ledge.
+- **The catwalk:** two jump pads launch you up to a catwalk along the north cliff, where the **Overdrive** waits.
+
+![Cryo Station from a base ledge: the icy courtyard, the radio mast and snow falling](docs/5-cryo.png)
+
+### Sky Docks
+
+Floating platforms by day, high above the clouds, joined by narrow bridges. **Falling off is death.**
+
+- **The centre:** a deck sits above the centre platform, holding the **Overdrive**. Four jump pads reach it.
+- **The towers:** a jump pad puts you on each tower roof. One holds the **rail lance**, the other the **Nova cannon**.
+- **The huts:** the mega health and the armour sit in two huts.
+- **Knockback:** rockets and grenades knock people about, and that's how most deaths happen here.
+
+![Sky Docks: the centre platform and its deck, seen across a bridge](docs/6-docks.png)
+
+## Rounds and the map vote
+
+A round ends when someone reaches **20 frags**, or after **10 minutes**.
+
+- **The vote:** everyone gets the scoreboard and a vote for the next map. Click a map or press <kbd>1</kbd> to <kbd>3</kbd>.
+- **Counting:** after 15 seconds the most votes wins, and the whole arena moves there together. A tie goes to a map you haven't just played.
+- **The clock:** with no game server, one player's browser keeps the round clock and counts the votes. If that player leaves, someone else carries on without a hitch.
+
+<img src="docs/7-vote.png" alt="The end of a round: the scoreboard and three map cards to vote for" width="80%">
+
 ## Controls
 
 | | |
@@ -61,7 +95,7 @@ You'll find health, armour shards, armour, ammo and the mega health around the m
 | Chat | <kbd>T</kbd> |
 | Menu | <kbd>Esc</kbd> |
 
-If the game runs slowly, set **Graphics** in the menu to **Low**. That turns off the sun's shadows and renders at a lower resolution.
+On **High** graphics you get sun shadows, glow (bloom) around lights and glowing parts, light shafts under the lamps and film-style tone mapping. If the game runs slowly, set **Graphics** in the menu to **Low**. That turns all of these off and renders at a lower resolution.
 
 <img src="docs/4-menu.png" alt="The menu: name, colour, mouse speed, volume, graphics and practice bots" width="60%">
 

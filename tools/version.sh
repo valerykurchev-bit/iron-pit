@@ -3,7 +3,7 @@
 # ones after an update. Run it before each push: tools/version.sh
 cd "$(dirname "$0")/.." || exit 1
 v=$(date +%Y%m%d%H%M)
-for f in index.html js/*.js; do
+for f in index.html js/*.js lib/addons/*/*.js; do
   perl -pi -e "s/(\\.(?:js|css))(\\?v=\\w+)?(['\"])/\$1?v=$v\$3/g" "$f"
 done
 echo "version $v"

@@ -7,7 +7,7 @@
 <meta name="description" content="A fast multiplayer arena shooter in the browser: rocket jumps, rail shots and a lava pit. Send the link to your friends and frag each other.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612231613">
+<link rel="stylesheet" href="style.css?v=202612231727">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -37,6 +37,17 @@
   <table><thead><tr><th>Player</th><th>Frags</th><th>Deaths</th></tr></thead><tbody id="boardRows"></tbody></table>
 </div>
 
+<div id="vote" hidden>
+  <div class="vcard">
+    <h2>Round over</h2>
+    <p id="voteWin"></p>
+    <table><thead><tr><th>Player</th><th>Frags</th><th>Deaths</th></tr></thead><tbody id="voteRows"></tbody></table>
+    <h3>Vote for the next map <span class="vt">next round in <b id="voteT">15</b> s</span></h3>
+    <div id="voteMaps"></div>
+    <p class="vhint">Click a map or press <kbd>1</kbd>–<kbd>3</kbd>. Most votes wins; a tie goes to a new map.</p>
+  </div>
+</div>
+
 <div id="dead" hidden><h2 id="deadBy">You were fragged</h2><p id="deadHint">Respawning…</p></div>
 
 <div id="menu">
@@ -56,6 +67,7 @@
     <label class="check"><input id="bots" type="checkbox" checked> Practice bots when nobody else is here</label>
     <button id="play" type="button">Play</button>
     <p id="roomLine" class="room"></p>
+    <p id="mapLine" class="room">Map: Foundry</p>
     <div class="row3">
       <button id="copy" type="button" class="ghost">Copy invite link</button>
       <button id="priv" type="button" class="ghost">Private arena</button>
@@ -68,7 +80,8 @@
         <li><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> or the <kbd>wheel</kbd> switch weapons, <kbd>Q</kbd> last weapon</li>
         <li><kbd>Tab</kbd> scoreboard, <kbd>T</kbd> chat, <kbd>Esc</kbd> menu</li>
         <li>Rocket jump: look down, jump and fire at the same time</li>
-        <li>The purple Overdrive in the reactor hall triples your damage for 20 seconds</li>
+        <li>The purple Overdrive triples your damage for 20 seconds</li>
+        <li>Rounds end at 20 frags or after 10 minutes, then everyone votes for the next map</li>
       </ul>
     </details>
   </div>
@@ -79,6 +92,6 @@
 <script>
   addEventListener('load', function () { setTimeout(function () { if (!window.__started) document.getElementById('loadErr').hidden = false; }, 8000); });
 </script>
-<script type="module" src="js/main.js?v=202612231613"></script>
+<script type="module" src="js/main.js?v=202612231727"></script>
 </body>
 </html>
