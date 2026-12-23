@@ -12,13 +12,15 @@ function wallOf(M, side, at, a0, a1, y0, y1, gaps, m) {
   for (const [g0, g1, gy0, gy1] of [...gaps].sort((p, q) => p[0] - q[0])) { seg(cur, g0, y0, y1); seg(g0, g1, y0, gy0); seg(g0, g1, gy1, y1); cur = g1; }
   seg(cur, a1, y0, y1);
 }
-function roomOf(M, x0, z0, x1, z1, { ceil = 12, wallM = 'wall', floorM = 'floor', ceilM = 'ceil', doors = {}, noFloor = false }) {
+// brk: { side: hp } makes that wall breakable (only where there is floor on the other side!)
+function roomOf(M, x0, z0, x1, z1, { ceil = 12, wallM = 'wall', floorM = 'floor', ceilM = 'ceil', doors = {}, noFloor = false, brk = {} }) {
   if (!noFloor) M.box(x0, -1, z0, x1, 0, z1, floorM);
   M.box(x0 - 1, ceil, z0 - 1, x1 + 1, ceil + 1, z1 + 1, ceilM);
-  wallOf(M, 'z', z0 - 1, x0 - 1, x1 + 1, -1, ceil, doors.s || [], wallM);
-  wallOf(M, 'z', z1, x0 - 1, x1 + 1, -1, ceil, doors.n || [], wallM);
-  wallOf(M, 'x', x0 - 1, z0, z1, -1, ceil, doors.w || [], wallM);
-  wallOf(M, 'x', x1, z0, z1, -1, ceil, doors.e || [], wallM);
+  const side = (k, f) => (brk[k] ? M.breakable(brk[k], f) : f());
+  side('s', () => wallOf(M, 'z', z0 - 1, x0 - 1, x1 + 1, -1, ceil, doors.s || [], wallM));
+  side('n', () => wallOf(M, 'z', z1, x0 - 1, x1 + 1, -1, ceil, doors.n || [], wallM));
+  side('w', () => wallOf(M, 'x', x0 - 1, z0, z1, -1, ceil, doors.w || [], wallM));
+  side('e', () => wallOf(M, 'x', x1, z0, z1, -1, ceil, doors.e || [], wallM));
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -31,14 +33,14 @@ function foundry(M) {
   box(-S, -4, -4, -4, 0, 4, 'floor'); box(4, -4, -4, S, 0, 4, 'floor');
   box(-4, -4, -4, 4, -3, 4, 'lava');
   box(-4, -1, -1, 4, 0, 1, 'grate');
-  room(-S, -S, S, S, { ceil: 12, noFloor: true, doors: { n: [[-3, 3, 0, 3.3], [12, 16, 4, 7.5]], s: [[-3, 3, 0, 3.3]], e: [[-10, -6, 0, 3.3], [-2, 2, 2, 5]] } });
+  room(-S, -S, S, S, { ceil: 12, noFloor: true, brk: { e: 60 }, doors: { n: [[-3, 3, 0, 3.3], [12, 16, 4, 7.5]], s: [[-3, 3, 0, 3.3]], e: [[-10, -6, 0, 3.3], [-2, 2, 2, 5]] } });
   box(-S, 3.4, 14, S, 4, S, 'grate'); box(-S, 4, 13.8, -6, 4.9, 14, 'rail'); box(6, 4, 13.8, 13.8, 4.9, 14, 'rail'); box(18.2, 4, 13.8, S, 4.9, 14, 'rail');
   box(-S, 3.4, -S, S, 4, -14, 'grate'); box(6, 4, -14, S, 4.9, -13.8, 'rail'); box(-13.8, 4, -14, -6, 4.9, -13.8, 'rail'); box(-S, 4, -14, -18.2, 4.9, -13.8, 'rail');
   for (let i = 0; i < 7; i++) { box(14, 0, 13 - i, 18, 3.5 - i * 0.5, 14 - i, 'step'); box(-18, 0, -14 + i, -14, 3.5 - i * 0.5, -13 + i, 'step'); }
   box(-S, 6.4, -3, -16, 7, 3, 'grate'); box(-16, 7, -3, -15.8, 7.8, -1.2, 'rail'); box(-16, 7, 1.2, -15.8, 7.8, 3, 'rail');
   box(16, 0, -3, S, 2, 3, 'metal');
   for (let i = 0; i < 3; i++) box(15 - i, 0, -1.5, 16 - i, 2 - (i + 1) * 0.5, 1.5, 'step');
-  for (const [x, z] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) box(x - 1, 0, z - 1, x + 1, 5, z + 1, 'pillar');
+  M.breakable(80, () => { for (const [x, z] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) box(x - 1, 0, z - 1, x + 1, 5, z + 1, 'pillar'); });
   for (const [x, z, s, h] of [[-12, -6, 1.6, 1.6], [12, 7, 1.6, 1.6], [-4, 11, 1.4, 1.4], [5, -11, 1.4, 1.4], [-14, 9, 1.2, 2.4], [14, -9, 1.2, 2.4], [3, 6, 1, 1]])
     box(x - s / 2, 0, z - s / 2, x + s / 2, h, z + s / 2, 'crate');
   for (const z of [-10, 0, 10]) deco(-S, 10.6, z - 0.3, S, 11.2, z + 0.3, 'beam');
@@ -160,7 +162,11 @@ function cryo(M) {
   for (const k of [-1, 1]) {
     const X = (a, b) => (k > 0 ? [a, b] : [-b, -a]);   // mirror an x range to the west side
     // the base's courtyard wall, a door below and one above
-    wall('x', k > 0 ? 24 : -25, -17, 17, -1, 14, [[-3, 3, 0, 3.3], [6, 10, 4, 7.3]], 'station');
+    // the base's wall onto the courtyard, a door below and one above; the part between the base's own
+    // walls (under its roof) can be blasted open, the ends and the top stay
+    const wx = k > 0 ? 24 : -25;
+    wall('x', wx, -17, -12, -1, 14, [], 'station'); wall('x', wx, 12, 17, -1, 14, [], 'station'); wall('x', wx, -12, 12, 8, 14, [], 'station');
+    M.breakable(60, () => wall('x', wx, -12, 12, -1, 8, [[-3, 3, 0, 3.3], [6, 10, 4, 7.3]], 'station'));
     const [fx0, fx1] = X(25, 40);
     box(fx0, -1, -12, fx1, 0, 12, 'plate');
     { const [a, b] = X(24, 41); box(a, 8, -13, b, 9, 13, 'ceilw'); }
@@ -267,9 +273,14 @@ function docks(M) {
     box(x0, -2, -6, x1, 0, 6, 'deck');
     rails(x0, -6, x1, 6, s > 0 ? { w: B } : { e: B });
     const h0 = s > 0 ? 22 : -28, h1 = s > 0 ? 28 : -22, front = s > 0 ? 22 : -22.4, back = s > 0 ? 27.6 : -28;
-    box(h0, 0, -4, h1, 3.5, -3.6, 'tower'); box(h0, 0, 3.6, h1, 3.5, 4, 'tower');
-    box(back, 0, -3.6, back + 0.4, 3.5, 3.6, 'tower');
-    box(front, 0, -3.6, front + 0.4, 3.5, -1.5, 'tower'); box(front, 0, 1.5, front + 0.4, 3.5, 3.6, 'tower'); box(front, 2.6, -1.5, front + 0.4, 3.5, 1.5, 'tower');
+    // the hut walls can be shot through; the corner posts hold the roof up
+    for (const [cx, cz] of [[h0, -4], [h1 - 0.4, -4], [h0, 3.6], [h1 - 0.4, 3.6]]) box(cx, 0, cz, cx + 0.4, 3.5, cz + 0.4, 'tower');
+    M.breakable(50, () => {
+      box(h0 + 0.4, 0, -4, h1 - 0.4, 3.5, -3.6, 'tower'); box(h0 + 0.4, 0, 3.6, h1 - 0.4, 3.5, 4, 'tower');
+      box(back, 0, -3.6, back + 0.4, 3.5, 3.6, 'tower');
+      box(front, 0, -3.6, front + 0.4, 3.5, -1.5, 'tower'); box(front, 0, 1.5, front + 0.4, 3.5, 3.6, 'tower');
+    });
+    box(front, 2.6, -1.5, front + 0.4, 3.5, 1.5, 'tower');
     box(h0 - 0.2, 3.5, -4.2, h1 + 0.2, 3.9, 4.2, 'roofm');
     box(s * 29 - 0.6, 0, -5.2, s * 29 + 0.6, 1.2, -4, 'crate');
   }

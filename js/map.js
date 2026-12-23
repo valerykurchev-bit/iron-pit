@@ -1,26 +1,89 @@
 // Map loading, collision and rays. The current map's data lives in the arrays below; they are
 // emptied and refilled in place when the map changes, so other modules can keep their imports.
-import * as THREE from '../lib/three.module.min.js?v=202612231727';
-import { TEX } from './textures.js?v=202612231727';
-import { MAP_DEFS } from './maps.js?v=202612231727';
+import * as THREE from '../lib/three.module.min.js?v=202612231756';
+import { TEX } from './textures.js?v=202612231756';
+import { MAP_DEFS } from './maps.js?v=202612231756';
 
 export const BOXES = [], PADS = [], SPAWNS = [], PICKUPS = [], NODES = [], LINKS = [];
 export const HAZ = { lava: [], water: [], ice: [], avoid: [], killY: -20, fall: false };
 export const MAP = { id: null, name: '' };
+// breakable walls and crates: each is a group of cells (about 1 m blocks) with their own health.
+// GROUPS hold the cells; CELLS lists every cell by id, the same on every player's machine.
+export const GROUPS = [], CELLS = [];
 
 // ================================================================= collision + rays
 export function overlaps(x0, y0, z0, x1, y1, z1) {
   for (const b of BOXES) if (x1 > b[0] && x0 < b[3] && y1 > b[1] && y0 < b[4] && z1 > b[2] && z0 < b[5]) return b;
+  for (const g of GROUPS) {
+    const b = g.b; if (!g.live || !(x1 > b[0] && x0 < b[3] && y1 > b[1] && y0 < b[4] && z1 > b[2] && z0 < b[5])) continue;
+    for (const c of g.cells) if (c.alive && x1 > c[0] && x0 < c[3] && y1 > c[1] && y0 < c[4] && z1 > c[2] && z0 < c[5]) return c;
+  }
   return null;
 }
 const rayN = new THREE.Vector3(), lastN = new THREE.Vector3();
-// distance along the ray to the first box (or max); the hit face's normal is then in rayNormal()
+let rayC = null;
+// distance along the ray to the first box (or max); the hit face's normal is then in rayNormal(),
+// and the breakable cell it hit (if any) in rayCell()
 export function rayBoxes(o, d, max = 300) {
-  let best = max; rayN.set(0, 1, 0);
+  let best = max; rayN.set(0, 1, 0); rayC = null;
   for (const b of BOXES) { const t = rayBox(o, d, b[0], b[1], b[2], b[3], b[4], b[5], true); if (t < best) { best = t; rayN.copy(lastN); } }
+  for (const g of GROUPS) {
+    const b = g.b; if (!g.live || rayBox(o, d, b[0], b[1], b[2], b[3], b[4], b[5]) >= best) continue;
+    for (const c of g.cells) { if (!c.alive) continue; const t = rayBox(o, d, c[0], c[1], c[2], c[3], c[4], c[5], true); if (t < best) { best = t; rayN.copy(lastN); rayC = c; } }
+  }
   return best;
 }
 export const rayNormal = () => rayN;
+export const rayCell = () => rayC;
+// cells near a point, with the distance from the point to the nearest part of each
+export function cellsNear(p, r) {
+  const out = [];
+  for (const g of GROUPS) {
+    const b = g.b; if (!g.live || p.x < b[0] - r || p.x > b[3] + r || p.y < b[1] - r || p.y > b[4] + r || p.z < b[2] - r || p.z > b[5] + r) continue;
+    for (const c of g.cells) {
+      if (!c.alive || !isFinite(c.hp)) continue;
+      const dx = Math.max(c[0] - p.x, 0, p.x - c[3]), dy = Math.max(c[1] - p.y, 0, p.y - c[4]), dz = Math.max(c[2] - p.z, 0, p.z - c[5]), d = Math.hypot(dx, dy, dz);
+      if (d < r) out.push([c, d]);
+    }
+  }
+  return out;
+}
+// remove cells; anything left hanging with no path down to solid ground falls too. Returns every cell removed.
+let dirty = new Set();
+export function breakCells(list) {
+  const gone = [], groups = new Set();
+  for (const c of list) if (c.alive && isFinite(c.hp)) { kill(c); gone.push(c); groups.add(c.g); }
+  for (const g of groups) {
+    const keep = new Set(), stack = g.cells.filter((c) => c.alive && c.anchor);
+    for (const c of stack) keep.add(c);
+    while (stack.length) {
+      const c = stack.pop();
+      for (const n of c.nb) if (n.alive && !keep.has(n)) { keep.add(n); stack.push(n); }
+    }
+    for (const c of g.cells) if (c.alive && !keep.has(c)) { kill(c); gone.push(c); }
+    g.live = g.cells.some((c) => c.alive);
+  }
+  return gone;
+}
+function kill(c) {
+  c.alive = false;
+  const a = c.mesh.geometry.attributes.position.array;
+  for (let i = c.v0 * 3; i < (c.v0 + 24) * 3; i++) a[i] = 0;   // collapse its 24 corners: the block disappears
+  dirty.add(c.mesh.geometry);
+}
+// which cells are gone, as a compact string (for players who join late)
+export function brokenBits() {
+  if (!CELLS.some((c) => !c.alive)) return '';
+  const bytes = new Uint8Array(Math.ceil(CELLS.length / 8));
+  CELLS.forEach((c, i) => { if (!c.alive) bytes[i >> 3] |= 1 << (i & 7); });
+  let bin = ''; for (const b of bytes) bin += String.fromCharCode(b); return btoa(bin);
+}
+export function bitsCells(str) {
+  let bin = ''; try { bin = atob(String(str).slice(0, 4000)); } catch (e) { return []; }
+  const out = [];
+  CELLS.forEach((c, i) => { if ((bin.charCodeAt(i >> 3) >> (i & 7)) & 1) out.push(c); });
+  return out;
+}
 export function rayBox(o, d, x0, y0, z0, x1, y1, z1, wantN = false) {
   let tmin = 0, tmax = Infinity, axis = -1, sign = 0;
   const lo = [x0, y0, z0], hi = [x1, y1, z1], oo = [o.x, o.y, o.z], dd = [d.x, d.y, d.z];
@@ -66,7 +129,7 @@ function materials() {
 // bottoms of walls a little, a cheap stand-in for ambient occlusion.
 function merged(list, mat, k) {
   const pos = [], nor = [], uv = [], col = [], idx = [];
-  for (const [x0, y0, z0, x1, y1, z1] of list) {
+  for (const [x0, y0, z0, x1, y1, z1, , ay = y0, ah = y1 - y0] of list) {
     const w = x1 - x0, h = y1 - y0, d = z1 - z0, g = new THREE.BoxGeometry(w, h, d), base = pos.length / 3;
     const P = g.attributes.position, N = g.attributes.normal;
     for (let i = 0; i < P.count; i++) {
@@ -75,7 +138,7 @@ function merged(list, mat, k) {
       const [u, v] = Math.abs(nx) > 0.5 ? [pz, py] : Math.abs(ny) > 0.5 ? [px, pz] : [px, py];
       uv.push(u / 2, v / 2);
       let c = 1;
-      if (Math.abs(ny) < 0.5 && h > 0.8 && py - y0 < 0.01) c = 1 - 0.5 * Math.min(1, 2 / h);
+      if (Math.abs(ny) < 0.5 && ah > 0.8 && py - ay < 0.01) c = 1 - 0.5 * Math.min(1, 2 / ah);
       else if (ny < -0.5) c = 0.7;
       col.push(c, c, c);
     }
@@ -142,6 +205,25 @@ function shaftTexture() {
   shaftTex = new THREE.CanvasTexture(c); return shaftTex;
 }
 
+// split a breakable box into blocks of about a metre (thin walls stay one block thick)
+function makeGroup(b) {
+  const [x0, y0, z0, x1, y1, z1, m, hp] = b, size = [x1 - x0, y1 - y0, z1 - z0];
+  const n = size.map((s) => Math.max(1, Math.round(s / 1.0)));
+  const g = { b: [x0, y0, z0, x1, y1, z1], cells: [], live: true }, grid = [];
+  for (let ix = 0; ix < n[0]; ix++) for (let iy = 0; iy < n[1]; iy++) for (let iz = 0; iz < n[2]; iz++) {
+    const c = [x0 + size[0] * ix / n[0], y0 + size[1] * iy / n[1], z0 + size[2] * iz / n[2], x0 + size[0] * (ix + 1) / n[0], y0 + size[1] * (iy + 1) / n[1], z0 + size[2] * (iz + 1) / n[2], m];
+    c.g = g; c.alive = true; c.id = CELLS.length;
+    c.hp = c[4] <= 0.01 ? Infinity : hp;   // the part below the floor never breaks
+    // held up by: the ground, or the end of a wall (where it meets the rest of the building)
+    c.anchor = c[1] <= 0.01 || !isFinite(c.hp) || (n[0] > 2 && (ix === 0 || ix === n[0] - 1)) || (n[2] > 2 && (iz === 0 || iz === n[2] - 1));
+    grid[(ix * n[1] + iy) * n[2] + iz] = c; g.cells.push(c); CELLS.push(c);
+  }
+  const at = (ix, iy, iz) => (ix < 0 || iy < 0 || iz < 0 || ix >= n[0] || iy >= n[1] || iz >= n[2] ? null : grid[(ix * n[1] + iy) * n[2] + iz]);
+  for (let ix = 0; ix < n[0]; ix++) for (let iy = 0; iy < n[1]; iy++) for (let iz = 0; iz < n[2]; iz++)
+    at(ix, iy, iz).nb = [at(ix - 1, iy, iz), at(ix + 1, iy, iz), at(ix, iy - 1, iz), at(ix, iy + 1, iz), at(ix, iy, iz - 1), at(ix, iy, iz + 1)].filter(Boolean);
+  GROUPS.push(g);
+}
+
 // ================================================================= loading a map
 let current = null;
 export function loadMap(id, scene, quality) {
@@ -152,12 +234,23 @@ export function loadMap(id, scene, quality) {
     const keep = new Set(Object.values(MATS));
     current.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && !keep.has(o.material)) { if (o.material.map && o.material.map !== shaftTex) o.material.map.dispose(); o.material.dispose(); } });
   }
-  for (const a of [BOXES, PADS, SPAWNS, PICKUPS, NODES, LINKS]) a.length = 0;
+  for (const a of [BOXES, PADS, SPAWNS, PICKUPS, NODES, LINKS, GROUPS, CELLS]) a.length = 0;
+  dirty = new Set();
   Object.assign(HAZ, { lava: [], water: [], ice: [], avoid: [], killY: -20, fall: false });
-  const DECOR = [], raw = [];
+  const DECOR = [], raw = [], BRK = [];
+  let brkHp = 0;
   const M = { boxes: BOXES, pads: PADS, spawns: raw, pickups: PICKUPS, nodes: NODES, links: LINKS, haz: HAZ,
-    box: (x0, y0, z0, x1, y1, z1, m = 'metal') => BOXES.push([x0, y0, z0, x1, y1, z1, m]), deco: (x0, y0, z0, x1, y1, z1, m) => DECOR.push([x0, y0, z0, x1, y1, z1, m]) };
+    box: (x0, y0, z0, x1, y1, z1, m = 'metal') => (brkHp ? BRK.push([x0, y0, z0, x1, y1, z1, m, brkHp]) : BOXES.push([x0, y0, z0, x1, y1, z1, m])), deco: (x0, y0, z0, x1, y1, z1, m) => DECOR.push([x0, y0, z0, x1, y1, z1, m]),
+    // everything built inside fn can be shot to pieces; hp is per block
+    breakable: (hp, fn) => { brkHp = hp; fn(); brkHp = 0; },
+    // crates, tanks and the like are breakable everywhere
+    BREAKS: { crate: 40, tank: 70, snowrock: 50 } };
   const env = def.build(M);
+  // loose crates etc. break too, unless something stands on them
+  for (let i = BOXES.length - 1; i >= 0; i--) { const b = BOXES[i]; if (M.BREAKS[b[6]]) { const l = [...b, M.BREAKS[b[6]]]; l.loose = true; BRK.push(l); BOXES.splice(i, 1); } }
+  const held = (b) => [...PICKUPS, ...raw.map(([x, y, z]) => ({ x, y, z }))].some((p) => p.x > b[0] - 0.5 && p.x < b[3] + 0.5 && p.z > b[2] - 0.5 && p.z < b[5] + 0.5 && Math.abs(p.y - b[4]) < 0.4)
+    || (b.loose && [...BOXES, ...BRK].some((o) => o !== b && Math.abs(o[1] - b[4]) < 0.05 && o[0] < b[3] && o[3] > b[0] && o[2] < b[5] && o[5] > b[2]));   // a crate with another on top stays put
+  for (const b of BRK) { if (held(b)) BOXES.push(b.slice(0, 7)); else makeGroup(b); }
   for (const [x, y, z] of raw) { const [cx, cz] = M.centre(x, z); SPAWNS.push({ x, y, z, yaw: Math.atan2(x - cx, z - cz) }); }
   MAP.id = MAP_DEFS[id] ? id : 'foundry'; MAP.name = def.name;
 
@@ -165,6 +258,14 @@ export function loadMap(id, scene, quality) {
   const by = {};
   for (const b of [...BOXES, ...DECOR]) (by[b[6]] ||= []).push(b);
   for (const k in by) group.add(merged(by[k], MATS[k], k));
+  // breakable blocks: one mesh per material; each block knows where its corners are so it can be removed
+  const cb = {};
+  for (const c of CELLS) (cb[c[6]] ||= []).push(c);
+  for (const k in cb) {
+    const mesh = merged(cb[k].map((c) => { const b = c.g.b; return [c[0], c[1], c[2], c[3], c[4], c[5], k, b[1], b[4] - b[1]]; }), MATS[k], k);
+    cb[k].forEach((c, i) => { c.mesh = mesh; c.v0 = i * 24; });
+    mesh.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; group.add(mesh);
+  }
   for (const w of HAZ.water) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w.x1 - w.x0, w.z1 - w.z0), new THREE.MeshLambertMaterial({ color: 0x2a7a8a, transparent: true, opacity: 0.55, emissive: 0x0a3038 }));
     m.rotation.x = -Math.PI / 2; m.position.set((w.x0 + w.x1) / 2, w.y, (w.z0 + w.z1) / 2); group.add(m);
@@ -230,6 +331,7 @@ export function loadMap(id, scene, quality) {
     const glow = new THREE.PointLight(0xff3020, 0, 14, 1.3); glow.position.set(0, 12.5, 0); group.add(glow);
     anim.push((t) => { const on = Math.sin(t * 3) > 0.3; beacon.material.color.setRGB(on ? 4 : 0.3, 0.1, 0.05); glow.intensity = on ? 40 : 0; });
   }
+  anim.push(() => { for (const g of dirty) g.attributes.position.needsUpdate = true; dirty.clear(); });
   current = { group, sun, update: (t) => { for (const f of anim) f(t); } };
   return current;
 }

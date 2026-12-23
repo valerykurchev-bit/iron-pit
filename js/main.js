@@ -1,17 +1,17 @@
 // Iron Pit: a fast arena deathmatch. Every player simulates themselves and decides their own
 // hits; the network just carries states and events (see net.js). Bots fill an empty arena.
-import * as THREE from '../lib/three.module.min.js?v=202612231727';
-import { EffectComposer } from '../lib/addons/postprocessing/EffectComposer.js?v=202612231727';
-import { RenderPass } from '../lib/addons/postprocessing/RenderPass.js?v=202612231727';
-import { ShaderPass } from '../lib/addons/postprocessing/ShaderPass.js?v=202612231727';
-import { UnrealBloomPass } from '../lib/addons/postprocessing/UnrealBloomPass.js?v=202612231727';
-import { OutputPass } from '../lib/addons/postprocessing/OutputPass.js?v=202612231727';
-import { RoomEnvironment } from '../lib/addons/environments/RoomEnvironment.js?v=202612231727';
-import { loadMap, MAP, HAZ, overlaps, rayBoxes, rayBox, rayNormal, PADS, SPAWNS, PICKUPS, NODES, LINKS, onIce, lavaAt, waterAt } from './map.js?v=202612231727';
-import { MAP_DEFS, MAP_IDS } from './maps.js?v=202612231727';
-import { gunModel, MUZZLE } from './guns.js?v=202612231727';
-import { createNet, num, str, vec, roomName } from './net.js?v=202612231727';
-import { sfx, unlock, setVolume, at } from './sfx.js?v=202612231727';
+import * as THREE from '../lib/three.module.min.js?v=202612231756';
+import { EffectComposer } from '../lib/addons/postprocessing/EffectComposer.js?v=202612231756';
+import { RenderPass } from '../lib/addons/postprocessing/RenderPass.js?v=202612231756';
+import { ShaderPass } from '../lib/addons/postprocessing/ShaderPass.js?v=202612231756';
+import { UnrealBloomPass } from '../lib/addons/postprocessing/UnrealBloomPass.js?v=202612231756';
+import { OutputPass } from '../lib/addons/postprocessing/OutputPass.js?v=202612231756';
+import { RoomEnvironment } from '../lib/addons/environments/RoomEnvironment.js?v=202612231756';
+import { loadMap, MAP, HAZ, overlaps, rayBoxes, rayBox, rayNormal, rayCell, cellsNear, breakCells, brokenBits, bitsCells, CELLS, PADS, SPAWNS, PICKUPS, NODES, LINKS, onIce, lavaAt, waterAt } from './map.js?v=202612231756';
+import { MAP_DEFS, MAP_IDS } from './maps.js?v=202612231756';
+import { gunModel, MUZZLE } from './guns.js?v=202612231756';
+import { createNet, num, str, vec, roomName } from './net.js?v=202612231756';
+import { sfx, unlock, setVolume, at } from './sfx.js?v=202612231756';
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ['#ff6a1a', '#29e0ff', '#7aff5a', '#ff3a6a', '#ffd23a', '#b77aff', '#f1e6d6', '#3a8aff'];
@@ -336,13 +336,13 @@ function updateShots(dt) {
       if (victim || s.life <= 0) { done = true; p = s.pos.clone(); n = victim ? null : UP; }
     } else {
       const step = s.vel.length() * dt, dir = tmpV.copy(s.vel).normalize();
-      let hitT = rayBoxes(s.pos, dir, step); const wn = rayNormal().clone();
+      let hitT = rayBoxes(s.pos, dir, step); const wn = rayNormal().clone(), wc = rayCell();
       for (const a of actors.values()) {
         if (!a.alive || a.id === s.owner) continue;
         const t = rayActor(s.pos, dir, a, s.kind === 'nova' ? 0.4 : 0.15);
         if (t < hitT) { hitT = t; victim = a; }
       }
-      if (hitT < step || s.life <= 0) { done = true; p = s.pos.clone().addScaledVector(dir, Math.min(hitT, step)); n = victim || hitT >= step ? null : wn; }
+      if (hitT < step || s.life <= 0) { done = true; s.cell = !victim && hitT < step ? wc : null; p = s.pos.clone().addScaledVector(dir, Math.min(hitT, step)); n = victim || hitT >= step ? null : wn; }
       else { s.pos.addScaledVector(s.vel, dt); s.mesh.position.copy(s.pos); }
     }
     // trails
@@ -376,6 +376,7 @@ function updateShots(dt) {
       const P = PROJ[s.kind];
       sparkBurst(p, P.col, 8, 5, 0.07, 0.3, 6); flash(p, P.col, 6, 0.1, 6); if (n) decal(p, n, 0.35, scorchMat);
       if (s.live && victim) hurt(victim, P.dmg * s.mult, s.owner, s.kind === 'pulse' ? 0 : 7, tmpV.copy(s.vel).normalize().multiplyScalar(1.5));
+      else if (s.live && n && s.cell) hitCell(s.cell, P.dmg * s.mult);
     }
     scene.remove(s.mesh); s.mesh.material.dispose(); shots.splice(i, 1);
   }
@@ -388,6 +389,7 @@ function zigzag(a, b, color) {
 }
 function clearLine(a, b) { const d = b.clone().sub(a), len = d.length(); return rayBoxes(a, d.normalize(), len) >= len - 0.05; }
 function splash(p, ownerId, direct, directDmg, maxDmg, radius, pushK, mult) {
+  const big = maxDmg > 100; blastCells(p, big ? 4 : 2.5, (big ? 200 : 110) * Math.min(mult, 2));
   if (direct) hurt(direct, directDmg * mult, ownerId, WI[ownerId] ?? 6, new THREE.Vector3().subVectors(direct.pos, p).setY(0.5).normalize().multiplyScalar(pushK * 1.5));
   for (const a of actors.values()) {
     if (!a.alive || a === direct) continue;
@@ -406,7 +408,7 @@ function rayActor(o, d, a, pad = 0) {
   return rayBox(o, d, p.x - HW - pad, p.y - pad, p.z - HW - pad, p.x + HW + pad, p.y + HT + pad, p.z + HW + pad);
 }
 function hitscan(o, d, ownerId, through = false) {
-  const wall = rayBoxes(o, d, 200), n = rayNormal().clone(), hits = [];
+  const wall = rayBoxes(o, d, 200), n = rayNormal().clone(), cell = rayCell(), hits = [];
   let best = wall, victim = null;
   for (const a of actors.values()) {
     if (!a.alive || a.id === ownerId) continue;
@@ -414,7 +416,7 @@ function hitscan(o, d, ownerId, through = false) {
     if (t < wall) hits.push(a);
     if (t < best) { best = t; victim = a; }
   }
-  return { t: best, victim, wall, n: victim ? null : n, hits: through ? hits : victim ? [victim] : [] };
+  return { t: best, victim, wall, cell: victim ? null : cell, n: victim ? null : n, hits: through ? hits : victim ? [victim] : [] };
 }
 
 // ---------------------------------------------------------------- firing
@@ -435,6 +437,7 @@ function bullets(a, o, d, muzzle, n, sx, sy, dmg, r, tracer) {
       else {
         if (i % (n > 4 ? 2 : 1) === 0) { sparkBurst(end, 0xffd890, 3, 4, 0.045, 0.25, 16); smoke.add(end, h.n.x * 0.6, h.n.y * 0.6 + 0.3, h.n.z * 0.6, 0x8a8478, 0.18, 0.6, 0, 1, 2.5, 0.4); }
         decal(end, h.n, n > 4 ? 0.1 : 0.12, holeMat);
+        if (h.cell && a.kind !== 'remote') hitCell(h.cell, dmg);
       }
     }
   }
@@ -474,7 +477,7 @@ function fire(a) {
       sfx.rail(loud);
       const h = hitscan(o, d, a.id, true), end = o.clone().addScaledVector(d, Math.min(h.wall, 150));
       railTrail(muzzle, end, new THREE.Color(COLORS[a.color]).getHex());
-      if (h.wall < 150) { sparkBurst(end, 0xffffff, 10, 6, 0.06, 0.5); decal(end, h.n || rayNormal(), 0.4, scorchMat); }
+      if (h.wall < 150) { sparkBurst(end, 0xffffff, 10, 6, 0.06, 0.5); decal(end, h.n || rayNormal(), 0.4, scorchMat); if (local && h.cell) hitCell(h.cell, 100 * mult); }
       if (local) for (const v of h.hits) hurt(v, 100 * mult, a.id, 8, d.clone().multiplyScalar(3));
       break;
     }
@@ -497,6 +500,39 @@ function tickWeapon(a, dt) {
 }
 function autoSwitch(a) { for (const w of [8, 6, 2, 4, 7, 3, 1, 5, 0]) if (canUse(a, w)) { select(a, w); return; } }
 function select(a, w) { if (a.w === w || !a.has[w]) return; a.w = w; a.chargeT = 0; a.cool = Math.max(a.cool, 0.25); if (a === me) { sfx.weapon(); buildViewModel(); } }
+
+// ---------------------------------------------------------------- breakable walls
+// The player whose shot it was decides what breaks and tells everyone ('br'); others just remove those blocks.
+const CELL_COL = { crate: 0x6c4c2e, wall: 0x4a4650, pillar: 0x5a5650, station: 0x9aa2ac, tank: 0xc8a020, snowrock: 0xd8e2ec, tower: 0xb8b0a4 };
+let brQueue = [];
+function hitCell(c, dmg) { if (!c.alive) return; c.hp -= dmg; if (c.hp <= 0) wreck([c]); }
+function blastCells(p, r, dmg) {
+  const dead = [];
+  for (const [c, d] of cellsNear(p, r)) { c.hp -= dmg * (1 - d / r); if (c.hp <= 0) dead.push(c); }
+  if (dead.length) wreck(dead);
+}
+function wreck(list) {
+  const gone = breakCells(list);
+  if (!gone.length) return;
+  debris(gone);
+  for (const c of gone) brQueue.push(c.id);
+}
+function debris(gone) {
+  const mid = new THREE.Vector3();
+  gone.forEach((c, i) => {
+    mid.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2);
+    for (const d of decals) if (d.visible && d.position.x > c[0] - 0.05 && d.position.x < c[3] + 0.05 && d.position.y > c[1] - 0.05 && d.position.y < c[4] + 0.05 && d.position.z > c[2] - 0.05 && d.position.z < c[5] + 0.05) d.visible = false;
+    if (i > 60) return;   // a big blast: effects for the first blocks are plenty
+    const col = CELL_COL[c[6]] ?? 0x6a6460;
+    for (let k = 0; k < 5; k++) smoke.add(tmpV2.set(mid.x + R(0.4), mid.y + R(0.4), mid.z + R(0.4)), R(4), Math.random() * 5, R(4), col, 0.12 + Math.random() * 0.14, 1.4 + Math.random(), 18, 0.4);
+    if (i % 2 === 0) puff(mid, 0x8a8478, 2, 0.8, 1.6, 0.4, 0.3);
+  });
+  const c = gone[0], d = me.pos.distanceTo(tmpV2.set((c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2));
+  sfx.crumble(at(d, 0).v * Math.min(1, 0.5 + gone.length / 10));
+}
+function sendBreaks() {
+  while (brQueue.length) net?.send('br', { m: MAP.id, c: brQueue.splice(0, 500) });
+}
 
 // ---------------------------------------------------------------- damage
 function hurt(victim, dmg, byId, w, push) {
@@ -657,6 +693,7 @@ function onNet(id, t, p) {
   }
   if (t === 'vote') { if (MAP_DEFS[p.m]) round.votes.set(id, p.m); return; }
   if (t === 'rs') { onRound(id, p); return; }
+  if (t === 'br') { if (p.m === MAP.id && Array.isArray(p.c)) debrisIf(breakCells(p.c.slice(0, 3000).map((i) => CELLS[i | 0]).filter(Boolean))); return; }
   if (!a) return;
   if (a.away && t !== 'msg' && t !== 'die') return;
   if (t === 'f') {   // someone fired: draw it (their client decides the damage)
@@ -879,7 +916,8 @@ function tallies() {
   for (const [id, m] of round.votes) if ((id === myId() || actors.has(id)) && v[m] !== undefined) v[m]++;
   return v;
 }
-function sendRound() { rsT = 2; net?.send('rs', { m: round.map, ph: round.ph === 'vote' ? 1 : 0, t: Math.max(0, Math.round(round.end - performance.now())), r: round.r, v: tallies() }); }
+function sendRound() { rsT = 2; net?.send('rs', { m: round.map, ph: round.ph === 'vote' ? 1 : 0, t: Math.max(0, Math.round(round.end - performance.now())), r: round.r, v: tallies(), dz: brokenBits() }); }
+const debrisIf = (gone) => { if (gone.length) debris(gone); };
 function roundTick(dt) {
   if (!amHost()) return;
   round.est = true;
@@ -907,11 +945,12 @@ function onRound(id, p) {
   } else if (r !== round.r || m !== round.map || round.ph !== 'play') newRound(r, m, end, round.synced && r !== round.r);
   else round.end = end;
   round.synced = round.est = true;
+  if (p.dz && round.r === r && MAP.id === m) debrisIf(breakCells(bitsCells(p.dz)));   // holes made before I joined
 }
 function newRound(r, map, end, reset) {
   Object.assign(round, { r, map, ph: 'play', end, tally: null }); round.votes.clear();
   if (reset) for (const a of actors.values()) if (a.kind !== 'remote') { a.frags = 0; a.deaths = 0; }
-  if (map !== MAP.id) switchMap(map); else if (reset) respawnAll();
+  if (map !== MAP.id || reset) switchMap(map);   // a new round also rebuilds every broken wall
   leaveVote();
   if (reset && playing) center(`Round ${r + 1}: ${MAP.name}`);
 }
@@ -920,7 +959,7 @@ function switchMap(id) {
   scene.environmentIntensity = ENV_I[MAP.id] ?? 0.6;
   renderer.shadowMap.enabled = quality !== 'low';
   buildPickups(); linkNodes();
-  for (const s of shots) { scene.remove(s.mesh); s.mesh.material.dispose(); } shots.length = 0;
+  for (const s of shots) { scene.remove(s.mesh); s.mesh.material.dispose(); } shots.length = 0; brQueue = [];
   for (const d of decals) d.visible = false;
   for (const a of actors.values()) if (a.kind === 'remote' && a.mesh) { a.alive = false; a.mesh.visible = false; }
   respawnAll();
@@ -1003,6 +1042,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
   roundTick(dt);
+  if (brQueue.length) { if (net) sendBreaks(); else brQueue = []; }
   const frozen = round.ph === 'vote';
   if (playing) {
     if (frozen) { me.vel.set(0, 0, 0); }
@@ -1059,5 +1099,5 @@ applyQuality();
 requestAnimationFrame(frame);
 createNet(onNet).then((n) => { net = n; });
 setInterval(botsCheck, 2000);
-if (new URLSearchParams(location.search).has('test')) window.__ip = { me, actors, spawn, fire, select, take, shots, botsCheck, renderer, scene, get sun() { return level.sun; }, explosion, railTrail, switchMap, round, MAP, HAZ, startVote, endVote, castVote, get net() { return net; } };   // only for automated tests
+if (new URLSearchParams(location.search).has('test')) window.__ip = { me, actors, spawn, fire, select, take, shots, botsCheck, renderer, scene, get sun() { return level.sun; }, explosion, railTrail, switchMap, round, MAP, HAZ, CELLS, blastCells, hitCell, startVote, endVote, castVote, get net() { return net; } };   // only for automated tests
 window.__started = true;

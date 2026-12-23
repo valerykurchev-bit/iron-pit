@@ -1,8 +1,8 @@
 // Weapon models, built from shaped parts: extruded side profiles, rounded boxes, cylinders and rings,
 // with metal, polymer and wood surfaces that pick up the scene's reflections.
 // Every gun points down -z, with the trigger near the origin. Units are metres.
-import * as THREE from '../lib/three.module.min.js?v=202612231727';
-import { RoundedBoxGeometry } from '../lib/addons/geometries/RoundedBoxGeometry.js?v=202612231727';
+import * as THREE from '../lib/three.module.min.js?v=202612231756';
+import { RoundedBoxGeometry } from '../lib/addons/geometries/RoundedBoxGeometry.js?v=202612231756';
 
 const ACCENTS = [0x29e0ff, 0xd08a3a, 0xd08a3a, 0xffc040, 0xff9a2a, 0x7aff5a, 0xff5a2a, 0xffd23a, 0x29e0ff, 0x7aff5a];
 // where the muzzle is on each gun: [z, y]

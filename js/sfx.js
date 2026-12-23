@@ -65,4 +65,5 @@ export const sfx = {
   step(k = 1) { noise(0.05, 0.07 * k, 400 + Math.random() * 300); },
   shell() { tone(2200 + Math.random() * 800, 0.04, 'triangle', 0.03, 0, 0.25); },
   splash() { noise(0.4, 0.25, 2500); },
+  crumble(k = 1, pan = 0) { noise(0.8, 0.55 * k, 650, 0, pan); tone(55, 0.5, 'sine', 0.35 * k, -20, 0, pan); for (let i = 0; i < 4; i++) noise(0.05, 0.18 * k, 2500, 0.08 + i * 0.07 + Math.random() * 0.05, pan); },
 };

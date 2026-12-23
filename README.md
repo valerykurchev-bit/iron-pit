@@ -73,6 +73,23 @@ Floating platforms by day, high above the clouds, joined by narrow bridges. **Fa
 
 ![Sky Docks: the centre platform and its deck, seen across a bridge](docs/6-docks.png)
 
+## Breakable walls
+
+Some walls can be shot to pieces. Every map has them, and the holes reach places that have floor on the other side, so you can't blast your way out of the arena.
+
+| Map | What breaks |
+|---|---|
+| Foundry | The east wall of the hub (open a new way into the yard) and the four pillars round the lava pit |
+| Cryo Station | The base walls facing the courtyard. The cliffs and the walls' upper strips stay. |
+| Sky Docks | The walls of the two huts. Their corner posts and roofs stay. |
+| Every map | Crates, gas tanks and snow barriers, unless something stands on them |
+
+- **Rockets and grenades** blow out a hole about two blocks across. The **Nova cannon** blows out a big one.
+- **Bullets and pellets** chip a block away bit by bit. A **rail shot** punches straight through one.
+- **Collapse:** if a piece of wall is left hanging with nothing holding it up, it comes down too.
+- **Who sees it:** everyone sees the same holes, including players who join later.
+- **Repairs:** the walls are rebuilt at the start of every round.
+
 ## Rounds and the map vote
 
 A round ends when someone reaches **20 frags**, or after **10 minutes**.
