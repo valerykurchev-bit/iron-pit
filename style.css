@@ -29,7 +29,9 @@ kbd { background: #2a201c; border: 1px solid #4a3a32; border-radius: 3px; paddin
 #ammoBox { position: absolute; right: 20px; bottom: 18px; text-align: right; }
 #fragBox { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); text-align: right; opacity: .8; }
 #weapons { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
-#weapons div { background: rgba(0,0,0,.5); border: 2px solid #3a2e28; padding: 4px 10px; border-radius: 4px; font-size: 14px; color: var(--dim); min-width: 74px; text-align: center; }
+#weapons { gap: 4px; }
+#weapons div { background: rgba(0,0,0,.5); border: 2px solid #3a2e28; padding: 3px 6px; border-radius: 4px; font-size: 13px; color: #6a5a50; min-width: 58px; text-align: center; }
+#weapons div i { font-style: normal; color: var(--dim); margin-right: 4px; font-size: 11px; }
 #weapons div.have { color: var(--fg); }
 #weapons div.cur { border-color: var(--hot); color: var(--hot); }
 #weapons div span { display: block; font-size: 12px; }
@@ -76,3 +78,12 @@ details { margin-top: 14px; color: var(--dim); }
 summary { cursor: pointer; }
 .keys { padding-left: 18px; margin: 8px 0 0; line-height: 1.7; }
 #loadErr { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 520px; margin: 0 auto; background: #3a1a10; border: 2px solid #ff8a7a; border-radius: 8px; padding: 10px 14px; z-index: 9; }
+
+#dmgDir { position: absolute; left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; opacity: 0; transition: opacity .8s; }
+#dmgDir i { position: absolute; left: 50%; top: 0; width: 70px; height: 18px; margin-left: -35px; background: radial-gradient(ellipse at 50% 0, rgba(255,40,20,.95), rgba(255,40,20,0) 70%); border-top: 4px solid #ff3a1a; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+#dmgDir.on { opacity: 1; transition: none; }
+#odBox { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); font: 700 20px "Chakra Petch", sans-serif; color: #d08aff; letter-spacing: .1em; }
+#odBox b { color: #fff; }
+#odTint { position: absolute; inset: 0; box-shadow: inset 0 0 140px 30px rgba(160, 60, 255, .45); }
+.qual { margin-top: 12px; }
+.qual select { width: 100%; margin-top: 4px; font: inherit; padding: 6px 8px; background: #120c0a; color: var(--fg); border: 2px solid #4a3a32; border-radius: 6px; }

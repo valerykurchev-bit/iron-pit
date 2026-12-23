@@ -7,7 +7,7 @@
 <meta name="description" content="A fast multiplayer arena shooter in the browser: rocket jumps, rail shots and a lava pit. Send the link to your friends and frag each other.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612231542">
+<link rel="stylesheet" href="style.css?v=202612231613">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -16,6 +16,9 @@
   <div id="cross"></div>
   <div id="hitmark"></div>
   <div id="hurt"></div>
+  <div id="odTint" hidden></div>
+  <div id="dmgDir"><i></i></div>
+  <div id="odBox" hidden>OVERDRIVE <b id="odT">20</b></div>
   <div id="top"><span id="roomInfo"></span></div>
   <div id="feed"></div>
   <div id="center"></div>
@@ -49,6 +52,7 @@
       <label>Mouse speed <input id="sens" type="range" min="0.3" max="3" step="0.05" value="1"></label>
       <label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.6"></label>
     </div>
+    <label class="qual">Graphics <select id="quality"><option value="high">High: sun shadows, sharp</option><option value="low">Low: faster on older computers</option></select></label>
     <label class="check"><input id="bots" type="checkbox" checked> Practice bots when nobody else is here</label>
     <button id="play" type="button">Play</button>
     <p id="roomLine" class="room"></p>
@@ -61,9 +65,10 @@
       <ul class="keys">
         <li><kbd>W A S D</kbd> move, <kbd>Space</kbd> jump (hold to keep hopping)</li>
         <li><kbd>Mouse</kbd> aim, <kbd>Click</kbd> shoot</li>
-        <li><kbd>1</kbd>–<kbd>4</kbd> or the <kbd>wheel</kbd> switch weapons</li>
+        <li><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> or the <kbd>wheel</kbd> switch weapons, <kbd>Q</kbd> last weapon</li>
         <li><kbd>Tab</kbd> scoreboard, <kbd>T</kbd> chat, <kbd>Esc</kbd> menu</li>
         <li>Rocket jump: look down, jump and fire at the same time</li>
+        <li>The purple Overdrive in the reactor hall triples your damage for 20 seconds</li>
       </ul>
     </details>
   </div>
@@ -74,6 +79,6 @@
 <script>
   addEventListener('load', function () { setTimeout(function () { if (!window.__started) document.getElementById('loadErr').hidden = false; }, 8000); });
 </script>
-<script type="module" src="js/main.js?v=202612231542"></script>
+<script type="module" src="js/main.js?v=202612231613"></script>
 </body>
 </html>
