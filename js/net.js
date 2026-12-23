@@ -35,7 +35,7 @@ export async function createNet(onEvent) {
     onEvent(m.i, m.t, m.p);
   }
   try {
-    const mqtt = (await import('../lib/mqtt.esm.js?v=202612231756')).default;
+    const mqtt = (await import('../lib/mqtt.esm.js?v=202612231825')).default;
     clients = BROKERS.map((url) => {
       const c = mqtt.connect(url, { clientId: 'ip_' + id + '_' + Math.random().toString(36).slice(2, 6), clean: true, keepalive: 20, reconnectPeriod: 3000, connectTimeout: 8000 });
       c.on('connect', () => c.subscribe(topic));

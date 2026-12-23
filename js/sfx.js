@@ -65,5 +65,11 @@ export const sfx = {
   step(k = 1) { noise(0.05, 0.07 * k, 400 + Math.random() * 300); },
   shell() { tone(2200 + Math.random() * 800, 0.04, 'triangle', 0.03, 0, 0.25); },
   splash() { noise(0.4, 0.25, 2500); },
+  // a lamp popping: a bright tick, then falling glass
+  glass(k = 1, pan = 0) { tone(2400, 0.05, 'square', 0.12 * k, 800, 0, pan); noise(0.06, 0.3 * k, 9000, 0, pan); for (let i = 0; i < 6; i++) tone(3000 + Math.random() * 3000, 0.04, 'sine', 0.06 * k, 0, 0.05 + i * 0.04 + Math.random() * 0.04, pan); tone(120, 0.2, 'sawtooth', 0.05 * k, -60, 0.02, pan); },
+  // a gas tank going up: a hiss, then a deep blast
+  tank(k = 1, pan = 0) { noise(0.15, 0.25 * k, 6000, 0, pan); noise(1.4, 0.9 * k, 500, 0.1, pan); tone(42, 1.0, 'sine', 0.6 * k, -22, 0.1, pan); tone(90, 0.4, 'sawtooth', 0.2 * k, -60, 0.1, pan); },
+  // fire crackle, played in short bursts
+  crackle(k = 1, pan = 0) { for (let i = 0; i < 3; i++) noise(0.02, 0.1 * k, 3500, Math.random() * 0.2, pan); noise(0.3, 0.04 * k, 400, 0, pan); },
   crumble(k = 1, pan = 0) { noise(0.8, 0.55 * k, 650, 0, pan); tone(55, 0.5, 'sine', 0.35 * k, -20, 0, pan); for (let i = 0; i < 4; i++) noise(0.05, 0.18 * k, 2500, 0.08 + i * 0.07 + Math.random() * 0.05, pan); },
 };

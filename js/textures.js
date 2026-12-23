@@ -1,5 +1,5 @@
 // Textures, all drawn in code on small canvases (pixel-art look, repeating every 2 m).
-import * as THREE from '../lib/three.module.min.js?v=202612231756';
+import * as THREE from '../lib/three.module.min.js?v=202612231825';
 
 const TS = 128;
 function tex(draw) {

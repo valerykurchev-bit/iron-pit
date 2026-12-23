@@ -86,6 +86,8 @@ function foundry(M) {
   container(34, -14, 6, 2.6); container(35, -14, 4, 2.6, 2.6, 'cont2'); box(30.3, 0, -12.6, 31, 1.3, -11.2, 'crate');
   container(40, -8, 2.6, 6, 0, 'cont2'); container(28, 18, 6, 2.6, 0, 'cont3'); container(48, -34, 2.6, 6, 0, 'cont3'); container(48, -34, 2.6, 4, 2.6, 'cont1');
   container(40, 6, 6, 2.6, 0, 'cont1'); box(43.8, 0, 5.6, 44.6, 1.3, 6.4, 'crate');
+  // gas tanks: shoot one and it blows up and burns for a while
+  box(31.5, 0, -12.4, 32.7, 1.8, -11.2, 'tank'); box(45, 0, 5.4, 46.2, 1.8, 6.6, 'tank'); box(8, 0, -39.2, 9.2, 1.8, -38, 'tank');
   container(30, -26, 6, 2.6, 0, 'cont3');
   box(44, 5.4, 16, 52, 6, 24, 'grate');
   for (const [x, z] of [[44, 16], [44, 23.4], [51.4, 16]]) box(x, 0, z, x + 0.6, 5.4, z + 0.6, 'pillar');
@@ -266,6 +268,7 @@ function docks(M) {
     box(-2, 0, t0, 2, 5, t1, 'tower');
     box(-2, 5, t0, -1.8, 5.8, t1, 'rail2'); box(1.8, 5, t0, 2, 5.8, t1, 'rail2'); box(-1.8, 5, s > 0 ? 29.8 : -30, 1.8, 5.8, s > 0 ? 30 : -29.8, 'rail2');
     box(4.2, 0, s * 22.5 - 0.7, 5.6, 1.4, s * 22.5 + 0.7, 'crate'); box(-5.6, 0, s * 24 - 0.6, -4.4, 1.2, s * 24 + 0.6, 'crate'); box(-5.6, 1.2, s * 24 - 0.5, -4.6, 2.2, s * 24 + 0.5, 'crate');
+    box(4.4, 0, s > 0 ? 20.2 : -21.3, 5.5, 1.6, s > 0 ? 21.3 : -20.2, 'tank');
   }
   // east and west platforms with a hut each
   for (const s of [-1, 1]) {

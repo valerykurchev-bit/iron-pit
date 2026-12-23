@@ -1,8 +1,8 @@
 // Map loading, collision and rays. The current map's data lives in the arrays below; they are
 // emptied and refilled in place when the map changes, so other modules can keep their imports.
-import * as THREE from '../lib/three.module.min.js?v=202612231756';
-import { TEX } from './textures.js?v=202612231756';
-import { MAP_DEFS } from './maps.js?v=202612231756';
+import * as THREE from '../lib/three.module.min.js?v=202612231825';
+import { TEX } from './textures.js?v=202612231825';
+import { MAP_DEFS } from './maps.js?v=202612231825';
 
 export const BOXES = [], PADS = [], SPAWNS = [], PICKUPS = [], NODES = [], LINKS = [];
 export const HAZ = { lava: [], water: [], ice: [], avoid: [], killY: -20, fall: false };
@@ -10,6 +10,21 @@ export const MAP = { id: null, name: '' };
 // breakable walls and crates: each is a group of cells (about 1 m blocks) with their own health.
 // GROUPS hold the cells; CELLS lists every cell by id, the same on every player's machine.
 export const GROUPS = [], CELLS = [];
+// ceiling lamps that can be shot out: { b: [x0,y0,z0,x1,y1,z1], p: centre, light, fixture, shaft, i0, alive }
+export const LAMPS = [];
+export function rayLamp(o, d, max) {
+  let best = null, bt = max;
+  for (const L of LAMPS) { if (!L.alive) continue; const t = rayBox(o, d, ...L.b); if (t < bt) { bt = t; best = L; } }
+  return best;
+}
+// put a lamp out; it keeps sputtering now and then
+export function breakLamp(L) {
+  if (!L.alive) return false;
+  L.alive = false; L.light.intensity = 0; L.fixture.material.color.setHex(0x1a1a1a); if (L.shaft) L.shaft.visible = false;
+  return true;
+}
+export const lampBits = () => LAMPS.map((L) => (L.alive ? '0' : '1')).join('');
+export const bitsLamps = (str) => (typeof str === 'string' ? LAMPS.filter((L, i) => str[i] === '1') : []);
 
 // ================================================================= collision + rays
 export function overlaps(x0, y0, z0, x1, y1, z1) {
@@ -234,7 +249,7 @@ export function loadMap(id, scene, quality) {
     const keep = new Set(Object.values(MATS));
     current.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && !keep.has(o.material)) { if (o.material.map && o.material.map !== shaftTex) o.material.map.dispose(); o.material.dispose(); } });
   }
-  for (const a of [BOXES, PADS, SPAWNS, PICKUPS, NODES, LINKS, GROUPS, CELLS]) a.length = 0;
+  for (const a of [BOXES, PADS, SPAWNS, PICKUPS, NODES, LINKS, GROUPS, CELLS, LAMPS]) a.length = 0;
   dirty = new Set();
   Object.assign(HAZ, { lava: [], water: [], ice: [], avoid: [], killY: -20, fall: false });
   const DECOR = [], raw = [], BRK = [];
@@ -291,6 +306,7 @@ export function loadMap(id, scene, quality) {
     const h = y + 0.2;
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 2 + h * 0.12, h, 20, 1, true), new THREE.MeshBasicMaterial({ color: c, map: shaftTexture(), transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     shaft.position.set(x, y + 0.2 - h / 2, z); group.add(shaft);
+    LAMPS.push({ b: [x - 0.6, y + 0.05, z - 0.6, x + 0.6, y + 0.55, z + 0.6], p: new THREE.Vector3(x, y + 0.3, z), light: l, fixture, shaft, i0: i, alive: true });
   }
 
   // ---- sky

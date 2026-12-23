@@ -32,7 +32,13 @@ The big one: four connected areas.
 
 ## Weapons
 
-Ten weapons, as in the classic arena shooters, on keys <kbd>1</kbd> to <kbd>9</kbd> and <kbd>0</kbd>. Each one is a detailed model with real metal, polymer and wood parts, and other players hold the gun they're actually using:
+Ten weapons, as in the classic arena shooters, on keys <kbd>1</kbd> to <kbd>9</kbd> and <kbd>0</kbd>. Each one is a detailed model with real metal, polymer and wood parts, and other players hold the gun they're actually using.
+
+- **In your hands:** you see your gloved hands and sleeves in your colour.
+- **Moving parts:** the scattergun pump racks after each shot, the grenade drum turns to the next chamber, and a fresh rocket slides into the tube.
+- **Handling:** the gun sways a little as you turn, and a new gun comes up from below when you switch.
+
+The weapons:
 
 | Key | Weapon | What it does |
 |---|---|---|
@@ -82,13 +88,20 @@ Some walls can be shot to pieces. Every map has them, and the holes reach places
 | Foundry | The east wall of the hub (open a new way into the yard) and the four pillars round the lava pit |
 | Cryo Station | The base walls facing the courtyard. The cliffs and the walls' upper strips stay. |
 | Sky Docks | The walls of the two huts. Their corner posts and roofs stay. |
-| Every map | Crates, gas tanks and snow barriers, unless something stands on them |
+| Every map | Crates and snow barriers, unless something stands on them |
 
 - **Rockets and grenades** blow out a hole about two blocks across. The **Nova cannon** blows out a big one.
 - **Bullets and pellets** chip a block away bit by bit. A **rail shot** punches straight through one.
 - **Collapse:** if a piece of wall is left hanging with nothing holding it up, it comes down too.
 - **Who sees it:** everyone sees the same holes, including players who join later.
-- **Repairs:** the walls are rebuilt at the start of every round.
+- **Repairs:** the walls are rebuilt at the start of every round, along with the tanks and lamps below.
+
+### Gas tanks and lamps
+
+- **Gas tanks:** yellow tanks stand on every map. Hit one hard enough and it **explodes** a moment later, hurting everyone nearby and setting off any tank next to it. A kill counts for whoever broke the tank.
+- **Fire:** an exploded tank leaves a patch of **fire** that burns for about seven seconds. Anyone standing in it takes damage.
+- **Lamps:** shoot a ceiling lamp and it pops in a shower of glass and goes dark. Now and then it sputters back for a moment. On Foundry and Cryo Station you can darken a room before an ambush.
+- **Debris:** broken walls, crates and tanks throw chunks that tumble and bounce across the floor.
 
 ## Rounds and the map vote
 
